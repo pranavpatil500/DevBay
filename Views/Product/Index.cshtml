@@ -1,0 +1,180 @@
+﻿@{
+    ViewData["Title"] = "Product Management";
+}
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+<div class="container mt-4">
+
+    <h2 class="text-primary mb-3">Product Management</h2>
+
+    <!-- PRODUCT SELECTION CARD -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <label class="form-label fw-bold">Select Product</label>
+            <select id="ddlProducts" class="form-select" onchange="productChanged()">
+                <option value="">-- Select Product --</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- PRODUCT FORM CARD -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header fw-bold">
+            Product Details
+        </div>
+        <div class="card-body">
+
+            <input type="hidden" id="id" />
+
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Product Name</label>
+                    <input type="text" id="name" class="form-control" placeholder="Enter Product Name"/>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold">Price</label>
+                    <input type="number" id="price" class="form-control" placeholder="Enter Product Price" />
+                </div>
+            </div>
+
+            <button class="btn btn-success me-2" onclick="save()">Save</button>
+            <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+
+        </div>
+    </div>
+
+    <!-- PRODUCT LIST CARD -->
+    <div class="card shadow-sm">
+        <div class="card-header fw-bold">
+            Product List
+        </div>
+        <div class="card-body">
+
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width:10%">Id</th>
+                        <th style="width:40%">Name</th>
+                        <th style="width:20%">Price</th>
+                        <th style="width:30%">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tblBody"></tbody>
+            </table>
+
+        </div>
+    </div>
+
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+    $(document).ready(function () {
+        loadProducts();
+    });
+
+    function loadProducts() {
+        $.ajax({
+            url: '/Product/GetProducts',
+            type: 'GET',
+            success: function (data) {
+
+                var rows = '';
+                var options = '<option value="">-- Select Product --</option>';
+
+                $.each(data, function (i, item) {
+
+                    rows += `<tr>
+                        <td>${item.id}</td>
+                        <td>${item.name}</td>
+                        <td>${item.price}</td>
+                        <td>
+                            <button class="btn btn-warning btn-sm me-1"
+                                    onclick="edit(${item.id},'${item.name}',${item.price})">
+                                Edit
+                            </button>
+                            <button class="btn btn-danger btn-sm"
+                                    onclick="deleteProduct(${item.id})">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>`;
+
+                    options += `<option value="${item.id}">${item.name}</option>`;
+                });
+
+                $('#tblBody').html(rows);
+                $('#ddlProducts').html(options);
+            }
+        });
+    }
+
+    function save() {
+        var product = {
+            Id: $('#id').val(),
+            Name: $('#name').val(),
+            Price: $('#price').val()
+        };
+
+        var url = product.Id === "" ? '/Product/Insert' : '/Product/Update';
+
+        $.ajax({
+            url: url,
+            type: 'POST',
+            data: product,
+            success: function () {
+                clearForm();
+                loadProducts();
+            }
+        });
+    }
+
+    function edit(id, name, price) {
+        $('#ddlProducts').val(id);
+        $('#id').val(id);
+        $('#name').val(name);
+        $('#price').val(price);
+    }
+
+    function deleteProduct(id) {
+        $.ajax({
+            url: '/Product/Delete',
+            type: 'POST',
+            data: { id: id },
+            success: function () {
+                clearForm();
+                loadProducts();
+            }
+        });
+    }
+
+    function productChanged() {
+        var id = $('#ddlProducts').val();
+
+        if (id === "") {
+            clearForm();
+            return;
+        }
+
+        $.ajax({
+            url: '/Product/GetProductById',
+            type: 'GET',
+            data: { id: id },
+            success: function (data) {
+                $('#id').val(data.id);
+                $('#name').val(data.name);
+                $('#price').val(data.price);
+            }
+        });
+    }
+
+    function clearForm() {
+        $('#ddlProducts').val('');
+        $('#id').val('');
+        $('#name').val('');
+        $('#price').val('');
+    }
+</script>
